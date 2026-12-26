@@ -17,3 +17,11 @@ python3 tests/blender_post_smoke.py
 ```
 
 The sample validates mechanics and portable local execution, not cinematic quality, future cloud compatibility or a customer outcome. The real practice examples are historical project observations documented separately.
+
+## v0.2.0 — first-run experience and no-clobber checks
+
+Re-tested the retained-output smoke test; it now saves the two-shot media and report to a fresh `outputs/smoke/run-*/` folder. The consulting animation is separate from that technical smoke test. Both English and Chinese versions were rendered locally, decoded, verified at 1280×720 / 24 fps / 240 frames, and the start/end states visually reviewed. Both use the same fictional inputs and no audio. The two MP4s are release assets, not model output.
+
+The optional `python3 tests/post_output_smoke.py` check creates a new silent WAV and cover, confirms repeat runs do not alter hashes, rejects existing source files, pre-existing derived cover variants, QA output collisions and dangling symlinks. The Blender and contact-sheet smoke test was rerun.
+
+Clarified that the packaged Blender worker forces Cycles; its historical EEVEE timing comparison was separate. Documented the appended-provenance helper (documentation only; no new append-helper test) and the zero-active-session budget/release restriction. Added fallback routes. ComfyUI pinning and general Mandarin S2V performance remain future cloud-validation work; no cloud run was performed in this revision.

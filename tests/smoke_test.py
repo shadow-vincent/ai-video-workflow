@@ -2,6 +2,7 @@
 """Run a safe local integration test; no cloud/network/model calls."""
 from pathlib import Path
 import ast
+import argparse
 import json
 import shutil
 import subprocess
@@ -21,7 +22,7 @@ def run(*args):
 def py(script, *args):
     return run(sys.executable, '-B', script, *args)
 
-def check():
+def check(output_root):
     for executable in ('ffmpeg', 'ffprobe'):
         if not shutil.which(executable):
             raise RuntimeError(f'Missing {executable}; install it separately')
@@ -71,12 +72,22 @@ def check():
         assert report['jobs']==1 and len(report['pending'])==1
         # Verify command entry point only; never call usage, run or cloud.
         py(RENDER,'--help')
+        output_root.mkdir(parents=True,exist_ok=True)
+        # Repeat runs retain earlier evidence in distinct directories.
+        keep=Path(tempfile.mkdtemp(prefix='run-',dir=output_root))
+        for name in ('a.mp4','b.mp4','edit.json','demo.mp4'):
+            shutil.copy2(p/name,keep/name)
+        (keep/'verification.json').write_text(json.dumps({**verified,'file':'demo.mp4'},indent=2)+'\n')
+        print('See retained two-shot MP4 and verification:',keep/'demo.mp4')
         print('PASS: Python syntax; 8 skill installation and collision refusal; 2-second, 48-frame assembly; full decode and SHA-256; I2V, S2V and TTS local preflight; render CLI.')
         print('No network, model download, account access or paid GPU run.')
 
 if __name__ == '__main__':
     try:
-        check()
+        parser=argparse.ArgumentParser(description=__doc__)
+        parser.add_argument('--output-root',type=Path,default=ROOT/'outputs/smoke')
+        args=parser.parse_args()
+        check(args.output_root.expanduser().resolve())
     except subprocess.CalledProcessError as e:
         sys.stderr.write(e.stderr or '')
         raise

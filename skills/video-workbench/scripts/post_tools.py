@@ -15,6 +15,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import os
 import re
 import subprocess
 import sys
@@ -139,10 +140,23 @@ def fit_bed_length(bed: np.ndarray, target_len: int, loop: bool = True) -> np.nd
     return out[:target_len].copy()
 
 
+def new_output(path: Path) -> Path:
+    """Never overwrite a source, existing output, or dangling symlink."""
+    path = path.expanduser().absolute()
+    if path.exists() or path.is_symlink():
+        raise FileExistsError(f"Choose a new output; existing file protected: {path}")
+    return path
+
+
+def publish_new(stage: Path, destination: Path) -> None:
+    """Atomic fail-if-exists on the same filesystem; never truncate an existing file."""
+    os.link(stage, destination)
+
+
 def cmd_duck(args: argparse.Namespace) -> dict[str, Any]:
-    out_path = args.out.resolve()
+    out_path = new_output(args.out)
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(prefix="post_duck_") as td:
+    with tempfile.TemporaryDirectory(prefix="post_duck_", dir=out_path.parent) as td:
         tmp = Path(td)
         bed = decode_stereo_float(args.bed.resolve(), tmp, "bed")
         voice = decode_stereo_float(args.voice.resolve(), tmp, "voice")
@@ -179,15 +193,17 @@ def cmd_duck(args: argparse.Namespace) -> dict[str, Any]:
         raw_wav = tmp / "mix_raw.wav"
         write_stereo_wav(raw_wav, mix)
 
+        staged = tmp / "master.wav"
         if args.no_loudnorm:
-            out_path.write_bytes(raw_wav.read_bytes())
+            staged = raw_wav
         else:
             run_cmd([
                 "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
                 "-i", str(raw_wav),
                 "-af", f"loudnorm=I={args.lufs:.1f}:TP=-1.0:LRA=8.0:linear=false",
-                "-ar", str(SR), "-ac", "2", "-c:a", "pcm_s16le", str(out_path),
+                "-ar", str(SR), "-ac", "2", "-c:a", "pcm_s16le", str(staged),
             ])
+        publish_new(staged, out_path)
 
     loud = measure_ebur128(out_path)
     return {
@@ -257,7 +273,7 @@ def cmd_qa_sheet(args: argparse.Namespace) -> dict[str, Any]:
     video = args.video.resolve()
     if not video.is_file():
         raise FileNotFoundError(f"Video not found: {video}")
-    out_jpg = args.output.resolve()
+    out_jpg = new_output(args.output)
     out_jpg.parent.mkdir(parents=True, exist_ok=True)
 
     meta = probe_media(video)
@@ -321,7 +337,10 @@ def cmd_qa_sheet(args: argparse.Namespace) -> dict[str, Any]:
             draw.rectangle([(x + 4, y + 4), (x + 76, y + 30)], fill=(0, 0, 0))
             draw.text((x + 10, y + 6), label, font=f_ts, fill=(255, 224, 96))
 
-    grid.save(str(out_jpg), quality=91)
+    with tempfile.TemporaryDirectory(prefix="post_qa_export_", dir=out_jpg.parent) as td:
+        stage = Path(td) / out_jpg.name
+        grid.save(str(stage), quality=91)
+        publish_new(stage, out_jpg)
 
     warnings: list[str] = []
     if astream:
@@ -569,7 +588,7 @@ def render_cover_editorial(
 
 
 def cmd_cover(args: argparse.Namespace) -> dict[str, Any]:
-    out_main = args.output.resolve()
+    out_main = new_output(args.output)
     hero = args.hero.resolve() if args.hero else None
     if args.style == "cinema" and not hero:
         raise ValueError("`--style cinema` requires `--hero <image>`")
@@ -581,13 +600,24 @@ def cmd_cover(args: argparse.Namespace) -> dict[str, Any]:
     if args.also_16x9:
         targets.append((out_main.with_name(out_main.stem + "_16x9" + out_main.suffix), 1920, 1080))
 
-    for out_p, w, h in targets:
-        if args.style == "cinema":
-            assert hero is not None
-            render_cover_cinema(hero, out_p, args.masthead, args.title, args.subtitle, args.footer, w, h)
-        else:
-            render_cover_editorial(hero, out_p, args.masthead, args.title, args.subtitle, args.footer, args.theme, w, h)
-        written.append(str(out_p))
+    # Reject the whole request if *any* target is already in use.
+    targets = [(new_output(out_p), w, h) for out_p, w, h in targets]
+    out_main.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="post_cover_", dir=out_main.parent) as td:
+        staged = []
+        for out_p, w, h in targets:
+            stage = Path(td) / out_p.name
+            if args.style == "cinema":
+                assert hero is not None
+                render_cover_cinema(hero, stage, args.masthead, args.title, args.subtitle, args.footer, w, h)
+            else:
+                render_cover_editorial(hero, stage, args.masthead, args.title, args.subtitle, args.footer, args.theme, w, h)
+            staged.append((stage, out_p))
+        # Never replace any destination; if a concurrent run takes a path, leave
+        # earlier successfully written variants intact and report the failure.
+        for stage, out_p in staged:
+            publish_new(stage, out_p)
+            written.append(str(out_p))
     return {"style": args.style, "theme": args.theme, "outputs": written}
 
 

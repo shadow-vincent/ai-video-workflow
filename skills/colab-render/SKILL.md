@@ -24,3 +24,18 @@ python3 scripts/render.py encode final new-output.mp4 --frames 1:48
 ```
 
 Use `--blender` or `--colab` before the command when installed elsewhere. Local inspection and encode require no cloud budget. For interruptions use `release` with the actual run directory, and consult prior receipt; do not start another job to "check". Read `--help` before using the script. The public release does not promise a new Colab job will succeed on future provider versions.
+
+## Renderer and appended assets
+
+The bundled `blender_worker.py` explicitly sets **Cycles** for both the local and cloud render commands. The historical three-frame EEVEE comparison in the case notes was a separate timing experiment, not the exact bundled Cycles worker. Do not compare those numbers as Cycles performance.
+
+When local appended meshes, curves or collections retain obsolete provenance paths, and only after confirming that there are no linked libraries or genuine missing external dependencies, create a separate packed upload copy:
+
+```sh
+blender -b --factory-startup --disable-autoexec --python-exit-code 1 source.blend -P scripts/prepare_appended.py -- new-upload.blend
+python3 scripts/render.py inspect new-upload.blend
+```
+
+Run from this Skill directory. Existing files are protected. This helper does not repair genuinely missing textures, linked libraries, simulations or overrides; it rejects those conditions. Reopen the copy and compare camera, scene membership, animation and representative local pixels before cloud dispatch. It is a narrow helper, not an unconditional cleanup step.
+
+If Blender is not on PATH, pass `--blender /path/to/blender`. The automatic fallback is the standard macOS install path, not a universal Linux/Windows installation. The current budget/release contract requires zero active usage at baseline and zero active usage after release. A separately started Colab task can prevent confirmation even when the named session stopped; do not stop unrelated sessions. Record unresolved release and inspect accounts/session lists manually.

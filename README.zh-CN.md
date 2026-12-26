@@ -4,6 +4,8 @@
 
 核心是让 Codex 或 Antigravity 按镜头决策，使用现有工具、对质量负责，并将成功经验沉淀下来。
 
+**先看成片：** [中文 10 秒业务讲解](https://github.com/shadow-vincent/ai-video-workflow/releases/download/v0.2.0/consulting-motion-demo-zh.mp4) · [English MP4](https://github.com/shadow-vincent/ai-video-workflow/releases/download/v0.2.0/consulting-motion-demo-en.mp4)。这是用仓库代码生成的虚构案例，非真实客户成果，无需云端和账号。
+
 ## 1. 从需求到成片
 
 1. 输入真实简报：受众、目标、时长、视觉路线、已有素材、输出规格、预算。查已有资产（来源、版本、使用权限）。
@@ -22,7 +24,7 @@
 | [google-flow](skills/google-flow/SKILL.md) | 写实镜头、首尾帧、连续影像 | FFmpeg 本地检查、剪辑 |
 | [colab-render](skills/colab-render/SKILL.md) | Blender 本地预演与预算约束下的云渲染 | 实际渲染脚本、云端 worker |
 | [colab-video](skills/colab-video/SKILL.md) | Wan I2V/S2V、Qwen3-TTS、预检和回执 | 生成调度与 worker |
-| [consulting-motion](skills/consulting-motion/SKILL.md) | 企业流程、指标、观点的动态讲解 | 依靠代码或 OpenMotion；检查业务因果 |
+| [consulting-motion](skills/consulting-motion/SKILL.md) | 企业流程、指标、观点的动态讲解 | 本地业务动效示例或 OpenMotion；检查业务因果 |
 | [commercial-tvc-flow](skills/commercial-tvc-flow/SKILL.md) | 企业产品与广告的镜头分工 | 依靠 Flow/本地剪辑 |
 | [project-delivery](skills/project-delivery/SKILL.md) | 长任务交接、受控迭代、收尾 | 交接和验收方法 |
 
@@ -40,7 +42,22 @@ python3 tests/smoke_test.py
 
 [验收记录](docs/validation.md)也列出了 Blender 本地测试和未覆盖的云端验证。
 
-这是无付费服务、无账号、无素材下载的两镜无声合成示例，演示镜头清单、剪辑、完整解码、文件哈希、生成预检。没有安装脚本会擅自运行云任务。
+这是无付费服务、无账号、无素材下载的两镜无声合成示例，演示镜头清单、剪辑、完整解码、文件哈希、生成预检。成片与验收报告保存在 `outputs/smoke/run-*/`，每次运行另建目录。
+
+### 真实可运行的业务讲解样例
+
+![两种投产方式对比](docs/consulting-demo-zh.png)
+
+[直接观看中文 10 秒成片](https://github.com/shadow-vincent/ai-video-workflow/releases/download/v0.2.0/consulting-motion-demo-zh.mp4) · [English MP4](https://github.com/shadow-vincent/ai-video-workflow/releases/download/v0.2.0/consulting-motion-demo-en.mp4)。
+
+```sh
+python3 -m pip install "Pillow>=10.1"
+python3 skills/consulting-motion/scripts/demo.py --lang zh
+```
+
+输出 `outputs/consulting-motion-demo.mp4`；再次运行请用 `--output` 指定新文件。虚构的 1000 台订单中 450 台齐套、550 台未齐套。两种投产方式在同一时点都交付 450 台，但全量投产会留下 550 台未完工在制、分批方式暂不投产这 550 台。该示例只解释决策逻辑，并非实测客户效果或排程算法。
+
+没有安装脚本会擅自运行云任务。缺少插件时看 [降级路径](docs/fallbacks.md)。
 
 封面、联系表和混音工具可选装依赖 `python3 -m pip install -r requirements-post.txt`（建议虚拟环境）。`python3 skills/video-workbench/scripts/post_tools.py --help` 获取命令。提供自己有权使用的画面、配音、环境声和音乐素材。
 
