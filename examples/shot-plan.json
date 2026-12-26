@@ -1,0 +1,11 @@
+{
+  "project": "fictional-workflow-demo",
+  "audience": "production manager",
+  "intent": "Explain the difference between launching all units and launching ready batches",
+  "style": "simple diagram",
+  "budget": {"cloud_units": 0, "flow_credits": 0},
+  "shots": [
+    {"id": "S01", "version": 1, "goal": "Show the baseline", "route": "code", "duration_s": 1, "reference": null, "acceptance": "Readers can identify which work is waiting", "status": "planned"},
+    {"id": "S02", "version": 1, "goal": "Show the comparison", "route": "code", "duration_s": 1, "reference": null, "acceptance": "The comparison uses the same conditions", "status": "planned"}
+  ]
+}

@@ -1,0 +1,17 @@
+__pycache__/
+*.pyc
+.venv/
+.env
+.env.*
+*.pem
+*.key
+*.pth
+*.safetensors
+*.blend
+*.mp4
+*.wav
+*.zip
+.DS_Store
+outputs/
+work/
+receipts/
